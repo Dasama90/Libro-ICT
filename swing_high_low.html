@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ICT Swing High & Swing Low</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap');
+
+  :root {
+    --bg: #07090f;
+    --panel: #0b0e18;
+    --border: #181e30;
+    --green: #2dff9a;
+    --red: #ff3d6e;
+    --gold: #ffd166;
+    --purple: #9b72ff;
+    --cyan: #38d9ff;
+    --text: #c5d5f0;
+    --dim: #35435e;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 40px;
+  }
+
+  header { text-align: center; margin-bottom: 24px; }
+
+  header h1 {
+    font-size: 1.9rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    background: linear-gradient(90deg, var(--green), var(--cyan));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  header p {
+    color: var(--dim);
+    font-size: 0.9rem;
+    margin-top: 4px;
+    letter-spacing: 0.06em;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  /* Tab switcher: Swing High / Swing Low */
+  .tabs {
+    display: flex;
+    gap: 0;
+    margin-bottom: 18px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .tab-btn {
+    background: transparent;
+    border: none;
+    color: var(--dim);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 10px 28px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.2s;
+    border-right: 1px solid var(--border);
+  }
+
+  .tab-btn:last-child { border-right: none; }
+  .tab-btn.active-sh { background: #2dff9a18; color: var(--green); }
+  .tab-btn.active-sl { background: #ff3d6e18; color: var(--red); }
+  .tab-btn:hover { opacity: 0.8; }
+
+  .chart-wrap {
+    width: 100%;
+    max-width: 860px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 20px 20px 12px;
+  }
+
+  canvas { width: 100%; display: block; }
+
+  .steps {
+    display: flex;
+    gap: 8px;
+    margin-top: 18px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .step-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--dim);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    padding: 8px 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+    border-radius: 2px;
+  }
+
+  .step-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+  .step-btn.active-sh { border-color: var(--green); color: var(--green); background: #2dff9a0e; box-shadow: 0 0 8px #2dff9a22; }
+  .step-btn.active-sl { border-color: var(--red); color: var(--red); background: #ff3d6e0e; box-shadow: 0 0 8px #ff3d6e22; }
+
+  .info-box {
+    margin-top: 18px;
+    width: 100%;
+    max-width: 860px;
+    background: #090c18;
+    border-left: 3px solid var(--green);
+    padding: 14px 18px;
+    border-radius: 0 3px 3px 0;
+    min-height: 72px;
+    transition: border-color 0.3s;
+  }
+
+  .info-box h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 4px;
+  }
+
+  .info-box p {
+    font-size: 0.85rem;
+    color: var(--text);
+    line-height: 1.6;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .legend {
+    margin-top: 18px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+    gap: 10px;
+    width: 100%;
+    max-width: 860px;
+  }
+
+  .legend-item {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 10px 14px;
+    border-radius: 3px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .leg-dot { width:13px; height:13px; border-radius:2px; flex-shrink:0; margin-top:3px; }
+  .legend-item h4 { font-size:0.82rem; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; }
+  .legend-item p { font-size:0.75rem; color:var(--dim); margin-top:2px; line-height:1.4; font-family:'Share Tech Mono',monospace; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>ICT — Swing High &amp; Swing Low</h1>
+  <p>Struttura di mercato · Guida visiva step-by-step</p>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active-sh" id="tabSH" onclick="setMode('sh')">▲ Swing High</button>
+  <button class="tab-btn" id="tabSL" onclick="setMode('sl')">▼ Swing Low</button>
+</div>
+
+<div class="chart-wrap">
+  <canvas id="chart" height="440"></canvas>
+</div>
+
+<div class="steps" id="stepsContainer"></div>
+
+<div class="info-box" id="infoBox">
+  <h3>Loading...</h3>
+  <p></p>
+</div>
+
+<div class="legend" id="legendContainer"></div>
+
+<script>
+const canvas = document.getElementById('chart');
+const ctx = canvas.getContext('2d');
+
+let mode = 'sh'; // 'sh' or 'sl'
+let currentStep = 0;
+
+// ─── DATA ───────────────────────────────────────────────
+
+const SH_INFOS = [
+  { title:"① Contesto rialzista", text:"Il mercato è in uptrend. Ogni onda crea massimi e minimi crescenti (Higher Highs e Higher Lows). Iniziamo ad identificare dove si formano i Swing High." },
+  { title:"② Cos'è uno Swing High", text:"Uno Swing High è un massimo che ha almeno 1 candle con High più basso SIA a sinistra SIA a destra. ICT usa spesso la regola delle 2 candle per lato per maggiore validità." },
+  { title:"③ Swing High valido vs non valido", text:"VALIDO: il massimo è chiaramente isolato con almeno 2 candle più basse su entrambi i lati. NON VALIDO: se le candle laterali toccano quasi lo stesso livello (double top = diverso concetto)." },
+  { title:"④ Swing High come liquidità (BSL)", text:"Sopra ogni Swing High si accumulano stop loss dei trader short e ordini buy-stop dei breakout traders. ICT chiama questa zona Buy Side Liquidity (BSL) — zona 'cacciata' dagli istituzionali." },
+  { title:"⑤ Sweep dello Swing High", text:"Il prezzo supera brevemente lo Swing High per raccogliere la liquidità (stop hunt), poi inverte. Questo si chiama Liquidity Sweep o Stop Hunt. I retail pensano a un breakout, gli istituzionali vendono." },
+  { title:"⑥ Break of Structure (BOS) vs CHoCH", text:"BOS: il prezzo rompe uno Swing High e continua — conferma uptrend. CHoCH (Change of Character): il prezzo rompe l'ultimo Swing Low dopo uno sweep → possibile inversione di trend." },
+];
+
+const SL_INFOS = [
+  { title:"① Contesto ribassista", text:"Il mercato è in downtrend. Ogni onda crea massimi e minimi decrescenti (Lower Highs e Lower Lows). Identifichiamo dove si formano i Swing Low significativi." },
+  { title:"② Cos'è uno Swing Low", text:"Uno Swing Low è un minimo che ha almeno 1 candle con Low più alto SIA a sinistra SIA a destra. ICT usa la regola delle 2 candle per lato per Swing Low di alta qualità." },
+  { title:"③ Swing Low valido vs non valido", text:"VALIDO: il minimo è chiaramente isolato con almeno 2 candle con Low più alto su entrambi i lati. NON VALIDO: minimi consecutivi allo stesso livello (double bottom — struttura diversa)." },
+  { title:"④ Swing Low come liquidità (SSL)", text:"Sotto ogni Swing Low si accumulano stop loss dei trader long e ordini sell-stop dei breakout traders al ribasso. ICT chiama questa zona Sell Side Liquidity (SSL) — target preferito degli istituzionali." },
+  { title:"⑤ Sweep dello Swing Low", text:"Il prezzo scende brevemente sotto lo Swing Low per raccogliere la liquidità (stop hunt), poi rimbalza violentemente. I retail vengono stoppati fuori, gli istituzionali comprano a prezzi ottimali." },
+  { title:"⑥ BOS ribassista vs CHoCH rialzista", text:"BOS: rottura di uno Swing Low con continuazione ribassista — conferma downtrend. CHoCH: dopo uno sweep del SSL, il prezzo rompe l'ultimo Swing High → segnale di possibile inversione rialzista." },
+];
+
+// Swing High candle data (price 0..1)
+const SH_CANDLES = [
+  // uptrend waves
+  {o:.15,h:.20,l:.12,c:.18},{o:.18,h:.28,l:.17,c:.26},{o:.26,h:.34,l:.24,c:.32},
+  {o:.32,h:.36,l:.27,c:.29},{o:.29,h:.31,l:.24,c:.25}, // pullback
+  {o:.25,h:.35,l:.24,c:.33},{o:.33,h:.44,l:.31,c:.42},{o:.42,h:.52,l:.40,c:.50},
+  // Swing High formation
+  {o:.50,h:.54,l:.46,c:.48, lsh:true},  // left guard 2
+  {o:.48,h:.50,l:.45,c:.47, lsh:true},  // left guard 1
+  {o:.47,h:.64,l:.46,c:.62, sh:true},   // SWING HIGH CANDLE
+  {o:.62,h:.63,l:.55,c:.57, rsh:true},  // right guard 1
+  {o:.57,h:.58,l:.50,c:.52, rsh:true},  // right guard 2
+  // retrace
+  {o:.52,h:.55,l:.45,c:.46},{o:.46,h:.48,l:.38,c:.40},
+  // sweep
+  {o:.40,h:.46,l:.38,c:.44},{o:.44,h:.60,l:.42,c:.58},{o:.58,h:.68,l:.56,c:.66, sweep:true},
+  // reaction after sweep / BOS or CHoCH
+  {o:.66,h:.67,l:.55,c:.57},{o:.57,h:.59,l:.48,c:.50},{o:.50,h:.52,l:.42,c:.44},
+];
+
+// Swing Low candle data
+const SL_CANDLES = [
+  // downtrend waves
+  {o:.85,h:.88,l:.80,c:.82},{o:.82,h:.83,l:.72,c:.74},{o:.74,h:.76,l:.65,c:.67},
+  {o:.67,h:.73,l:.65,c:.71},{o:.71,h:.74,l:.68,c:.70}, // bounce
+  {o:.70,h:.71,l:.62,c:.64},{o:.64,h:.65,l:.54,c:.56},{o:.56,h:.57,l:.46,c:.48},
+  // Swing Low formation
+  {o:.48,h:.54,l:.44,c:.52, lsl:true},  // left guard 2
+  {o:.52,h:.55,l:.46,c:.50, lsl:true},  // left guard 1
+  {o:.50,h:.51,l:.35,c:.37, sl:true},   // SWING LOW CANDLE
+  {o:.37,h:.44,l:.36,c:.42, rsl:true},  // right guard 1
+  {o:.42,h:.48,l:.40,c:.46, rsl:true},  // right guard 2
+  // bounce
+  {o:.46,h:.56,l:.44,c:.54},{o:.54,h:.62,l:.52,c:.60},
+  // sweep
+  {o:.60,h:.62,l:.54,c:.56},{o:.56,h:.58,l:.44,c:.46},{o:.46,h:.47,l:.32,c:.34, sweep:true},
+  // reaction
+  {o:.34,h:.46,l:.32,c:.44},{o:.44,h:.56,l:.42,c:.54},{o:.54,h:.64,l:.52,c:.62},
+];
+
+// How many candles visible per step
+const SH_VISIBLE = [8, 13, 13, 13, 18, 21];
+const SL_VISIBLE = [8, 13, 13, 13, 18, 21];
+
+// Steps labels
+const SH_STEPS = ["① Uptrend","② Definizione","③ Valido/Non valido","④ BSL (Liquidità)","⑤ Sweep","⑥ BOS / CHoCH"];
+const SL_STEPS = ["① Downtrend","② Definizione","③ Valido/Non valido","④ SSL (Liquidità)","⑤ Sweep","⑥ BOS / CHoCH"];
+
+// ─── UI ─────────────────────────────────────────────────
+
+function setMode(m) {
+  mode = m;
+  currentStep = 0;
+  document.getElementById('tabSH').className = 'tab-btn' + (m==='sh' ? ' active-sh' : '');
+  document.getElementById('tabSL').className = 'tab-btn' + (m==='sl' ? ' active-sl' : '');
+  buildSteps();
+  updateInfo();
+  buildLegend();
+  draw();
+}
+
+function setStep(n) {
+  currentStep = n;
+  document.querySelectorAll('.step-btn').forEach((b,i) => {
+    b.className = 'step-btn' + (i===n ? (mode==='sh' ? ' active-sh' : ' active-sl') : '');
+  });
+  updateInfo();
+  draw();
+}
+
+function buildSteps() {
+  const labels = mode==='sh' ? SH_STEPS : SL_STEPS;
+  const container = document.getElementById('stepsContainer');
+  container.innerHTML = labels.map((l,i) =>
+    `<button class="step-btn${i===0?(mode==='sh'?' active-sh':' active-sl'):''}" onclick="setStep(${i})">${l}</button>`
+  ).join('');
+}
+
+function updateInfo() {
+  const infos = mode==='sh' ? SH_INFOS : SL_INFOS;
+  const info = infos[currentStep];
+  const color = mode==='sh' ? '#2dff9a' : '#ff3d6e';
+  document.getElementById('infoBox').style.borderColor = color;
+  document.getElementById('infoBox').innerHTML =
+    `<h3 style="color:${color}">${info.title}</h3><p>${info.text}</p>`;
+}
+
+function buildLegend() {
+  const isSH = mode==='sh';
+  const items = isSH ? [
+    { color:'#2dff9a', glow:'#2dff9a', title:'Swing High', desc:'Massimo isolato con candle più basse su entrambi i lati. Punto di riferimento strutturale.' },
+    { color:'#2dff9a44', glow:'', title:'Left/Right Guard', desc:'Le candle che "isolano" lo swing. Almeno 1-2 per lato per validità ICT.' },
+    { color:'#ffd166', glow:'#ffd166', title:'BSL — Buy Side Liq.', desc:'Zona sopra lo Swing High dove si concentrano gli stop dei venditori.' },
+    { color:'#9b72ff', glow:'#9b72ff', title:'Sweep / Stop Hunt', desc:'Rottura momentanea dello SH per raccogliere liquidità prima dell\'inversione.' },
+  ] : [
+    { color:'#ff3d6e', glow:'#ff3d6e', title:'Swing Low', desc:'Minimo isolato con candle con Low più alto su entrambi i lati. Punto strutturale chiave.' },
+    { color:'#ff3d6e44', glow:'', title:'Left/Right Guard', desc:'Le candle che "proteggono" il minimo. Almeno 1-2 per lato per validità ICT.' },
+    { color:'#ffd166', glow:'#ffd166', title:'SSL — Sell Side Liq.', desc:'Zona sotto lo Swing Low dove si concentrano gli stop dei compratori.' },
+    { color:'#9b72ff', glow:'#9b72ff', title:'Sweep / Stop Hunt', desc:'Rottura momentanea dello SL per raccogliere liquidità prima del rimbalzo.' },
+  ];
+
+  document.getElementById('legendContainer').innerHTML = items.map(it => `
+    <div class="legend-item">
+      <div class="leg-dot" style="background:${it.color};${it.glow?'box-shadow:0 0 6px '+it.glow+'aa;':''}"></div>
+      <div>
+        <h4 style="color:${it.color==='#2dff9a44'||it.color==='#ff3d6e44'?'#666':it.color}">${it.title}</h4>
+        <p>${it.desc}</p>
+      </div>
+    </div>`).join('');
+}
+
+// ─── DRAWING ────────────────────────────────────────────
+
+const C = {
+  bg:'#07090f', grid:'#0e1120',
+  green:'#2dff9a', red:'#ff3d6e',
+  gold:'#ffd166', purple:'#9b72ff',
+  cyan:'#38d9ff', dim:'#1e2840', textDim:'#2e3e58'
+};
+
+function W() { return parseInt(canvas.style.width)||820; }
+const H=440;
+const PAD={l:52,r:90,t:36,b:30};
+
+function py(price){ return PAD.t+(H-PAD.t-PAD.b)*(1-price); }
+
+function resize(){
+  const w=canvas.parentElement.clientWidth-40;
+  canvas.width=w*devicePixelRatio; canvas.height=H*devicePixelRatio;
+  canvas.style.width=w+'px'; canvas.style.height=H+'px';
+  ctx.scale(devicePixelRatio,devicePixelRatio);
+  draw();
+}
+
+function draw(){
+  const w=W();
+  ctx.clearRect(0,0,w,H);
+  ctx.fillStyle=C.bg; ctx.fillRect(0,0,w,H);
+
+  const chartW=w-PAD.l-PAD.r;
+  const chartH=H-PAD.t-PAD.b;
+
+  // Grid
+  ctx.strokeStyle=C.grid; ctx.lineWidth=1;
+  for(let i=0;i<=8;i++){
+    const y=PAD.t+(i/8)*chartH;
+    ctx.beginPath(); ctx.moveTo(PAD.l,y); ctx.lineTo(w-PAD.r,y); ctx.stroke();
+  }
+
+  const candles = mode==='sh' ? SH_CANDLES : SL_CANDLES;
+  const visible = mode==='sh' ? SH_VISIBLE[currentStep] : SL_VISIBLE[currentStep];
+  const accentColor = mode==='sh' ? C.green : C.red;
+  const swingKey = mode==='sh' ? 'sh' : 'sl';
+  const lKey = mode==='sh' ? 'lsh' : 'lsl';
+  const rKey = mode==='sh' ? 'rsh' : 'rsl';
+  const shPrice = mode==='sh' ? 0.64 : 0.35;
+
+  const spacing=chartW/candles.length;
+  const cw=Math.min(20,spacing*0.65);
+
+  // ── Swing High/Low level line (step 1+)
+  if(currentStep>=1){
+    const swIdx=candles.findIndex(c=>c[swingKey]);
+    if(swIdx>=0){
+      const swX=PAD.l+swIdx*spacing+spacing/2;
+      const lvlY=py(shPrice);
+
+      ctx.save();
+      ctx.setLineDash([6,4]);
+      ctx.lineWidth=1.5;
+      ctx.strokeStyle=accentColor+'cc';
+      ctx.shadowColor=accentColor; ctx.shadowBlur=6;
+      ctx.beginPath(); ctx.moveTo(swX,lvlY); ctx.lineTo(w-PAD.r+12,lvlY); ctx.stroke();
+      ctx.restore();
+
+      ctx.font=`bold 10px 'Share Tech Mono'`;
+      ctx.fillStyle=accentColor;
+      ctx.textAlign='left';
+      ctx.fillText(mode==='sh'?'SWING HIGH':'SWING LOW', w-PAD.r+4, lvlY+(mode==='sh'?-4:12));
+    }
+  }
+
+  // ── BSL / SSL zone (step 3+)
+  if(currentStep>=3){
+    const swIdx=candles.findIndex(c=>c[swingKey]);
+    if(swIdx>=0){
+      const lvlY=py(shPrice);
+      const zoneH=18;
+      const zoneTop=mode==='sh' ? lvlY-zoneH : lvlY;
+      const zoneBot=mode==='sh' ? lvlY : lvlY+zoneH;
+
+      ctx.save();
+      ctx.globalAlpha=0.15;
+      ctx.fillStyle=C.gold;
+      ctx.fillRect(PAD.l, zoneTop, chartW, zoneBot-zoneTop);
+      ctx.restore();
+
+      ctx.save();
+      ctx.setLineDash([4,3]);
+      ctx.lineWidth=1.2;
+      ctx.strokeStyle=C.gold+'bb';
+      ctx.beginPath(); ctx.moveTo(PAD.l,zoneTop); ctx.lineTo(w-PAD.r+12,zoneTop); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(PAD.l,zoneBot); ctx.lineTo(w-PAD.r+12,zoneBot); ctx.stroke();
+      ctx.restore();
+
+      ctx.font=`bold 10px 'Share Tech Mono'`;
+      ctx.fillStyle=C.gold;
+      ctx.fillText(mode==='sh'?'BSL ★':'SSL ★', w-PAD.r+4, (zoneTop+zoneBot)/2+4);
+    }
+  }
+
+  // ── Sweep annotation (step 4+)
+  if(currentStep>=4){
+    const sweepIdx=candles.findIndex(c=>c.sweep);
+    if(sweepIdx>=0){
+      const sx=PAD.l+sweepIdx*spacing+spacing/2;
+      const sweepY=py(mode==='sh'?0.68:0.32);
+
+      ctx.save();
+      ctx.font=`bold 12px 'Rajdhani'`;
+      ctx.fillStyle=C.purple;
+      ctx.shadowColor=C.purple; ctx.shadowBlur=10;
+      ctx.textAlign='center';
+      ctx.fillText(mode==='sh'?'⚡ SWEEP':'⚡ SWEEP', sx, sweepY+(mode==='sh'?-10:20));
+      ctx.restore();
+
+      // Arrow showing sweep
+      const arrowY1=py(shPrice)+(mode==='sh'?-2:2);
+      const arrowY2=py(mode==='sh'?0.68:0.32);
+      drawArrow(ctx, sx, arrowY1, sx, arrowY2, C.purple, '');
+    }
+  }
+
+  // ── BOS / CHoCH labels (step 5)
+  if(currentStep>=5){
+    const bx=PAD.l+(visible-1)*spacing+spacing/2;
+    const bosY=mode==='sh' ? py(0.65) : py(0.35);
+    ctx.save();
+    ctx.font=`bold 11px 'Share Tech Mono'`;
+    ctx.fillStyle=accentColor;
+    ctx.shadowColor=accentColor; ctx.shadowBlur=6;
+    ctx.textAlign='center';
+    ctx.fillText(mode==='sh'?'CHoCH ↓':'CHoCH ↑', bx-20, bosY);
+    ctx.restore();
+
+    // horizontal line for CHoCH level
+    ctx.save();
+    ctx.setLineDash([4,3]);
+    ctx.strokeStyle=accentColor+'88';
+    ctx.lineWidth=1;
+    const chY=py(mode==='sh'?0.48:0.50);
+    ctx.beginPath(); ctx.moveTo(PAD.l+13*spacing, chY); ctx.lineTo(w-PAD.r, chY); ctx.stroke();
+    ctx.restore();
+    ctx.font=`bold 10px 'Share Tech Mono'`;
+    ctx.fillStyle=accentColor+'99';
+    ctx.textAlign='left';
+    ctx.fillText('CHoCH level', w-PAD.r+4, chY+4);
+  }
+
+  // ── CANDLES ──
+  for(let i=0;i<Math.min(visible,candles.length);i++){
+    const c=candles[i];
+    const x=PAD.l+i*spacing+spacing/2;
+    const bull=c.c>=c.o;
+
+    let color=bull?C.green:C.red;
+    let glowStr=0;
+
+    if(c[swingKey]&&currentStep>=1){ color=accentColor; glowStr=14; }
+    else if((c[lKey]||c[rKey])&&currentStep>=1){ color=accentColor+'88'; glowStr=4; }
+    else if(c.sweep&&currentStep>=4){ color=C.purple; glowStr=12; }
+
+    ctx.save();
+    ctx.strokeStyle=color;
+    ctx.lineWidth=1.5;
+    ctx.shadowColor=color;
+    ctx.shadowBlur=glowStr;
+    ctx.beginPath(); ctx.moveTo(x,py(c.h)); ctx.lineTo(x,py(c.l)); ctx.stroke();
+
+    const bodyTop=py(Math.max(c.o,c.c));
+    const bodyBot=py(Math.min(c.o,c.c));
+    const bh=Math.max(bodyBot-bodyTop,2);
+    ctx.fillStyle=color;
+    ctx.fillRect(x-cw/2,bodyTop,cw,bh);
+
+    // Outline for swing candle
+    if(c[swingKey]&&currentStep>=1){
+      ctx.strokeStyle='#fff8';
+      ctx.lineWidth=1;
+      ctx.strokeRect(x-cw/2,bodyTop,cw,bh);
+    }
+    ctx.restore();
+
+    // Labels
+    ctx.textAlign='center';
+    if(c[swingKey]&&currentStep>=1){
+      const labelY=mode==='sh' ? py(c.h)-14 : py(c.l)+16;
+      ctx.font=`bold 12px 'Share Tech Mono'`;
+      ctx.fillStyle=accentColor;
+      ctx.shadowColor=accentColor; ctx.shadowBlur=8;
+      ctx.fillText(mode==='sh'?'SH':'SL', x, labelY);
+      ctx.shadowBlur=0;
+    }
+    if(c[lKey]&&currentStep>=1){
+      ctx.font=`10px 'Share Tech Mono'`;
+      ctx.fillStyle=C.dim;
+      const ly=mode==='sh'?py(c.h)-10:py(c.l)+14;
+      ctx.fillText('L', x, ly);
+    }
+    if(c[rKey]&&currentStep>=1){
+      ctx.font=`10px 'Share Tech Mono'`;
+      ctx.fillStyle=C.dim;
+      const ry=mode==='sh'?py(c.h)-10:py(c.l)+14;
+      ctx.fillText('R', x, ry);
+    }
+    ctx.textAlign='left';
+  }
+
+  // ── Step 0: HH/HL or LH/LL labels ──
+  if(currentStep===0){
+    const labels_sh=[
+      {i:2,label:'HH',y_off:-12},{i:4,label:'HL',y_off:14},
+      {i:7,label:'HH',y_off:-12},{i:6,label:'HL',y_off:14},
+    ];
+    const labels_sl=[
+      {i:2,label:'LL',y_off:14},{i:4,label:'LH',y_off:-12},
+      {i:7,label:'LL',y_off:14},{i:6,label:'LH',y_off:-12},
+    ];
+    const lbls=mode==='sh'?labels_sh:labels_sl;
+    lbls.forEach(({i,label,y_off})=>{
+      if(i>=visible)return;
+      const c=candles[i];
+      const x=PAD.l+i*spacing+spacing/2;
+      const refY=y_off<0?py(c.h):py(c.l);
+      ctx.font=`bold 10px 'Share Tech Mono'`;
+      ctx.fillStyle=accentColor+'99';
+      ctx.textAlign='center';
+      ctx.fillText(label, x, refY+y_off);
+    });
+    ctx.textAlign='left';
+  }
+
+  // ── Step 2: valid vs invalid annotation ──
+  if(currentStep===2){
+    const swIdx=candles.findIndex(c=>c[swingKey]);
+    if(swIdx>=0){
+      const sx=PAD.l+swIdx*spacing+spacing/2;
+      const checkY=py(shPrice)+(mode==='sh'?-28:26);
+      ctx.font=`bold 11px 'Rajdhani'`;
+      ctx.fillStyle='#2dff9a';
+      ctx.textAlign='center';
+      ctx.shadowColor='#2dff9a'; ctx.shadowBlur=6;
+      ctx.fillText('✓ VALIDO', sx, checkY);
+      ctx.shadowBlur=0;
+    }
+  }
+
+  // Axis
+  ctx.fillStyle=C.textDim;
+  ctx.font=`10px 'Share Tech Mono'`;
+  ctx.textAlign='right';
+  for(let i=0;i<=5;i++){
+    const price=i/5;
+    const y=PAD.t+(H-PAD.t-PAD.b)*(1-price);
+    ctx.fillText((price*100).toFixed(0), PAD.l-6, y+4);
+  }
+  ctx.textAlign='left';
+}
+
+function drawArrow(ctx,x1,y1,x2,y2,color,label){
+  ctx.save();
+  ctx.strokeStyle=color; ctx.fillStyle=color;
+  ctx.lineWidth=2;
+  ctx.shadowColor=color; ctx.shadowBlur=8;
+  ctx.setLineDash([5,3]);
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  ctx.setLineDash([]);
+  const angle=Math.atan2(y2-y1,x2-x1);
+  const len=9;
+  ctx.beginPath();
+  ctx.moveTo(x2,y2);
+  ctx.lineTo(x2-len*Math.cos(angle-0.4),y2-len*Math.sin(angle-0.4));
+  ctx.lineTo(x2-len*Math.cos(angle+0.4),y2-len*Math.sin(angle+0.4));
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+// ─── INIT ────────────────────────────────────────────────
+window.addEventListener('resize', resize);
+buildSteps();
+updateInfo();
+buildLegend();
+resize();
+</script>
+</body>
+</html>

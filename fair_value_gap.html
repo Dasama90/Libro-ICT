@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ICT Fair Value Gap</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap');
+
+  :root {
+    --bg: #080b14;
+    --panel: #0c1020;
+    --border: #1a2238;
+    --green: #00d9ff;
+    --red: #ff4575;
+    --gold: #f5c842;
+    --blue: #7b5cfa;
+    --fvg-bull: #00d9ff;
+    --fvg-bear: #ff4575;
+    --text: #c8d8ee;
+    --dim: #3a4a68;
+    --glow-blue: 0 0 14px #7b5cfa66;
+    --glow-gold: 0 0 14px #f5c84266;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 40px;
+  }
+
+  header { text-align: center; margin-bottom: 24px; }
+
+  header h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--fvg-bull);
+    text-shadow: 0 0 18px #00d9ff55;
+    text-transform: uppercase;
+  }
+
+  header p {
+    color: var(--dim);
+    font-size: 0.92rem;
+    margin-top: 4px;
+    letter-spacing: 0.06em;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .chart-wrap {
+    width: 100%;
+    max-width: 860px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 20px 20px 12px;
+  }
+
+  canvas { width: 100%; display: block; }
+
+  .steps {
+    display: flex;
+    gap: 8px;
+    margin-top: 18px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .step-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--dim);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    padding: 8px 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+    border-radius: 2px;
+  }
+
+  .step-btn:hover { border-color: var(--fvg-bull); color: var(--fvg-bull); }
+  .step-btn.active {
+    border-color: var(--fvg-bull);
+    color: var(--fvg-bull);
+    background: #00d9ff12;
+    box-shadow: 0 0 10px #00d9ff33;
+  }
+
+  .info-box {
+    margin-top: 18px;
+    width: 100%;
+    max-width: 860px;
+    background: #090d1c;
+    border-left: 3px solid var(--fvg-bull);
+    padding: 14px 18px;
+    border-radius: 0 3px 3px 0;
+    min-height: 72px;
+    transition: border-color 0.3s;
+  }
+
+  .info-box h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--fvg-bull);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 4px;
+  }
+
+  .info-box p {
+    font-size: 0.86rem;
+    color: var(--text);
+    line-height: 1.6;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .legend {
+    margin-top: 18px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 10px;
+    width: 100%;
+    max-width: 860px;
+  }
+
+  .legend-item {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 10px 14px;
+    border-radius: 3px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .leg-dot {
+    width: 13px; height: 13px;
+    border-radius: 2px;
+    flex-shrink: 0;
+    margin-top: 3px;
+  }
+
+  .legend-item h4 { font-size: 0.82rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+  .legend-item p { font-size: 0.76rem; color: var(--dim); margin-top: 2px; line-height: 1.4; font-family: 'Share Tech Mono', monospace; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>ICT — Fair Value Gap</h1>
+  <p>Squilibrio di prezzo · Guida visiva step-by-step</p>
+</header>
+
+<div class="chart-wrap">
+  <canvas id="chart" height="440"></canvas>
+</div>
+
+<div class="steps">
+  <button class="step-btn active" onclick="setStep(0)">① Le 3 Candle</button>
+  <button class="step-btn" onclick="setStep(1)">② Gap Identificato</button>
+  <button class="step-btn" onclick="setStep(2)">③ FVG Bullish</button>
+  <button class="step-btn" onclick="setStep(3)">④ Ritorno al Gap</button>
+  <button class="step-btn" onclick="setStep(4)">⑤ Colmato vs Rispettato</button>
+  <button class="step-btn" onclick="setStep(5)">⑥ Entry & Confluenza</button>
+</div>
+
+<div class="info-box" id="infoBox">
+  <h3>① Le 3 Candle chiave</h3>
+  <p>Il Fair Value Gap si forma sempre con 3 candle consecutive. Osserva: candle 1, candle 2 (quella aggressiva), candle 3. Il gap è lo spazio tra la shadow di C1 e la shadow di C3.</p>
+</div>
+
+<div class="legend">
+  <div class="legend-item">
+    <div class="leg-dot" style="background:#00d9ff;box-shadow:0 0 6px #00d9ffaa;"></div>
+    <div>
+      <h4 style="color:#00d9ff">FVG Bullish</h4>
+      <p>High di C1 &lt; Low di C3. Zona di squilibrio rialzista. Il prezzo tende a tornarci.</p>
+    </div>
+  </div>
+  <div class="legend-item">
+    <div class="leg-dot" style="background:#ff4575;box-shadow:0 0 6px #ff4575aa;"></div>
+    <div>
+      <h4 style="color:#ff4575">FVG Bearish</h4>
+      <p>Low di C1 &gt; High di C3. Zona di squilibrio ribassista. Resistenza potenziale.</p>
+    </div>
+  </div>
+  <div class="legend-item">
+    <div class="leg-dot" style="background:#f5c842;box-shadow:0 0 6px #f5c842aa;"></div>
+    <div>
+      <h4 style="color:#f5c842">Equilibrium (50%)</h4>
+      <p>Metà del FVG. Entry ottimale secondo ICT. Massima efficienza.</p>
+    </div>
+  </div>
+  <div class="legend-item">
+    <div class="leg-dot" style="background:#7b5cfa;box-shadow:0 0 6px #7b5cfaaa;"></div>
+    <div>
+      <h4 style="color:#7b5cfa">Inversione FVG</h4>
+      <p>FVG violato → si inverte. Diventa resistenza se era supporto (e viceversa).</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('chart');
+const ctx = canvas.getContext('2d');
+
+let currentStep = 0;
+
+const infos = [
+  {
+    title: "① Le 3 Candle chiave",
+    text: "Il Fair Value Gap si forma sempre con 3 candle consecutive. Osserva: C1 (prima), C2 (candle aggressiva/impulso), C3 (terza). Il gap esiste tra High di C1 e Low di C3 — zona mai toccata dal prezzo."
+  },
+  {
+    title: "② Il Gap viene identificato",
+    text: "GAP BULLISH: se High(C1) < Low(C3) → c'è spazio vuoto tra loro. Quella zona NON è stata scambiata → squilibrio. I Market Makers torneranno a 'riempire' quella liquidità mancante."
+  },
+  {
+    title: "③ FVG Bullish — struttura",
+    text: "La zona FVG ha 3 livelli: TOP = Low di C3, BOTTOM = High di C1, EQUILIBRIUM = 50% della zona (linea oro). L'entry ICT ideale è all'Equilibrium o al 50% del gap per massimizzare il Risk:Reward."
+  },
+  {
+    title: "④ Il prezzo ritorna al FVG",
+    text: "Dopo l'impulso, il prezzo ritraccia verso la zona FVG. Questo è normale e atteso. Il gap 'attrae' il prezzo come una calamita. Si cerca conferma su timeframe basso (15m/5m) prima di entrare."
+  },
+  {
+    title: "⑤ Colmato vs Rispettato",
+    text: "RISPETTATO (cyan): il prezzo tocca il gap e rimbalza → FVG ancora valido, continua il trend. COLMATO (viola): il prezzo attraversa tutto il gap → FVG invertito, ora è zona opposta (resistenza)."
+  },
+  {
+    title: "⑥ Entry ottimale & Confluenza",
+    text: "Entry all'Equilibrium del FVG (50%). Stop Loss: sotto il Low del FVG (invalidazione). Target: swing high successivo o FVG superiore. Potenza massima quando il FVG è in confluenza con un Order Block o Suspension Block."
+  }
+];
+
+function setStep(n) {
+  currentStep = n;
+  document.querySelectorAll('.step-btn').forEach((b, i) => b.classList.toggle('active', i === n));
+  const info = infos[n];
+  document.getElementById('infoBox').innerHTML = `<h3>${info.title}</h3><p>${info.text}</p>`;
+  // Change border color for step 4
+  document.querySelector('.info-box').style.borderColor = n === 4 ? '#7b5cfa' : '#00d9ff';
+  draw();
+}
+
+const C = {
+  bg: '#080b14',
+  panel: '#0c1020',
+  grid: '#0f1422',
+  green: '#00d9ff',
+  red: '#ff4575',
+  gold: '#f5c842',
+  purple: '#7b5cfa',
+  dim: '#1e2840',
+  text: '#c8d8ee',
+  textDim: '#3a4a68',
+};
+
+function W() { return parseInt(canvas.style.width) || 820; }
+const H = 440;
+const PAD = { l: 52, r: 80, t: 36, b: 30 };
+
+// Candle definition: {o, h, l, c} in price units 0..1
+// Story: consolidation → 3 FVG candles → continuation → retrace → two outcomes
+const allCandles = [
+  // Consolidation
+  { o:0.20, h:0.24, l:0.17, c:0.22 },
+  { o:0.22, h:0.25, l:0.19, c:0.20 },
+  { o:0.20, h:0.23, l:0.18, c:0.21 },
+  { o:0.21, h:0.24, l:0.19, c:0.22 },
+  // C1: pre-FVG candle (bull)
+  { o:0.22, h:0.28, l:0.20, c:0.27, fvg_c1: true },
+  // C2: aggressive impulse candle (bull)
+  { o:0.27, h:0.55, l:0.26, c:0.53, fvg_c2: true },
+  // C3: post-FVG candle (bull)
+  { o:0.53, h:0.62, l:0.42, c:0.60, fvg_c3: true },
+  // Continuation
+  { o:0.60, h:0.70, l:0.58, c:0.68 },
+  { o:0.68, h:0.76, l:0.65, c:0.72 },
+  { o:0.72, h:0.78, l:0.69, c:0.74 },
+  // Retrace starts
+  { o:0.74, h:0.76, l:0.66, c:0.67 },
+  { o:0.67, h:0.69, l:0.57, c:0.58 },
+  { o:0.58, h:0.60, l:0.48, c:0.50 },
+  // Touch FVG zone — respected (bullish reaction) — shown in step 4+
+  { o:0.50, h:0.52, l:0.40, c:0.46, touch: true },
+  // Recovery
+  { o:0.46, h:0.58, l:0.44, c:0.56, recovery: true },
+  { o:0.56, h:0.68, l:0.54, c:0.66, recovery: true },
+  { o:0.66, h:0.76, l:0.64, c:0.74, recovery: true },
+];
+
+// FVG parameters: high of C1, low of C3
+const FVG_BOT = 0.28; // high of C1
+const FVG_TOP = 0.42; // low of C3
+const FVG_MID = (FVG_BOT + FVG_TOP) / 2; // equilibrium
+
+// Candles visible per step
+const visibleCount = [7, 7, 7, 10, 17, 17];
+
+function resize() {
+  const w = canvas.parentElement.clientWidth - 40;
+  canvas.width = w * devicePixelRatio;
+  canvas.height = H * devicePixelRatio;
+  canvas.style.width = w + 'px';
+  canvas.style.height = H + 'px';
+  ctx.scale(devicePixelRatio, devicePixelRatio);
+  draw();
+}
+
+function py(price) {
+  const chartH = H - PAD.t - PAD.b;
+  return PAD.t + chartH * (1 - price);
+}
+
+function draw() {
+  const w = W();
+  ctx.clearRect(0, 0, w, H);
+
+  const chartW = w - PAD.l - PAD.r;
+  const chartH = H - PAD.t - PAD.b;
+
+  // BG
+  ctx.fillStyle = C.bg;
+  ctx.fillRect(0, 0, w, H);
+
+  // Grid
+  ctx.strokeStyle = C.grid;
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 8; i++) {
+    const y = PAD.t + (i / 8) * chartH;
+    ctx.beginPath(); ctx.moveTo(PAD.l, y); ctx.lineTo(w - PAD.r, y); ctx.stroke();
+  }
+
+  const total = allCandles.length;
+  const spacing = chartW / total;
+  const cw = Math.min(22, spacing * 0.65);
+  const nVisible = visibleCount[currentStep];
+
+  // ── FVG ZONE ──
+  if (currentStep >= 1) {
+    const fvgTop_y = py(FVG_TOP);
+    const fvgBot_y = py(FVG_BOT);
+    const fvgH = fvgBot_y - fvgTop_y;
+
+    // Fill
+    ctx.save();
+    ctx.globalAlpha = currentStep >= 4 ? 0.08 : 0.18;
+    ctx.fillStyle = C.green;
+    ctx.fillRect(PAD.l, fvgTop_y, chartW, fvgH);
+    ctx.restore();
+
+    // Border lines
+    ctx.save();
+    ctx.setLineDash([6, 4]);
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = C.green + 'cc';
+    ctx.beginPath(); ctx.moveTo(PAD.l, fvgTop_y); ctx.lineTo(w - PAD.r + 10, fvgTop_y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(PAD.l, fvgBot_y); ctx.lineTo(w - PAD.r + 10, fvgBot_y); ctx.stroke();
+    ctx.restore();
+
+    // Labels
+    ctx.font = `bold 10px 'Share Tech Mono'`;
+    ctx.fillStyle = C.green;
+    ctx.textAlign = 'left';
+    ctx.fillText('LOW C3 (TOP)', w - PAD.r + 4, fvgTop_y + 11);
+    ctx.fillText('HIGH C1 (BOT)', w - PAD.r + 4, fvgBot_y + 11);
+
+    // Equilibrium line (step 2+)
+    if (currentStep >= 2) {
+      const midY = py(FVG_MID);
+      ctx.save();
+      ctx.setLineDash([3, 3]);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = C.gold + 'dd';
+      ctx.shadowColor = C.gold;
+      ctx.shadowBlur = 6;
+      ctx.beginPath(); ctx.moveTo(PAD.l, midY); ctx.lineTo(w - PAD.r + 10, midY); ctx.stroke();
+      ctx.restore();
+      ctx.font = `bold 10px 'Share Tech Mono'`;
+      ctx.fillStyle = C.gold;
+      ctx.fillText('EQ 50%', w - PAD.r + 4, midY + 4);
+    }
+
+    // FVG label box
+    if (currentStep >= 1) {
+      const midY = (fvgTop_y + fvgBot_y) / 2;
+      const lblX = PAD.l + 8;
+      ctx.save();
+      ctx.globalAlpha = 0.85;
+      ctx.font = `bold 11px 'Rajdhani'`;
+      ctx.fillStyle = C.green;
+      ctx.shadowColor = C.green;
+      ctx.shadowBlur = 8;
+      ctx.fillText('FVG', lblX, midY + 5);
+      ctx.restore();
+    }
+  }
+
+  // ── BRACKET annotation showing the gap (step 1) ──
+  if (currentStep === 1) {
+    const c1x = PAD.l + 4 * spacing + spacing / 2;
+    const c3x = PAD.l + 6 * spacing + spacing / 2;
+    const gapTop = py(FVG_TOP);
+    const gapBot = py(FVG_BOT);
+    const bx = c1x - cw - 14;
+
+    ctx.save();
+    ctx.strokeStyle = C.green;
+    ctx.lineWidth = 1.5;
+    ctx.shadowColor = C.green;
+    ctx.shadowBlur = 6;
+    // vertical bracket
+    ctx.beginPath(); ctx.moveTo(bx, gapTop); ctx.lineTo(bx, gapBot); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(bx, gapTop); ctx.lineTo(bx + 6, gapTop); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(bx, gapBot); ctx.lineTo(bx + 6, gapBot); ctx.stroke();
+    ctx.restore();
+
+    ctx.font = `bold 10px 'Share Tech Mono'`;
+    ctx.fillStyle = C.green;
+    ctx.textAlign = 'right';
+    ctx.fillText('GAP', bx - 3, (gapTop + gapBot) / 2 + 4);
+    ctx.textAlign = 'left';
+  }
+
+  // ── STEP 4: two scenario highlight ──
+  if (currentStep >= 4) {
+    // Respected zone glow
+    const touchIdx = 13;
+    const touchX = PAD.l + touchIdx * spacing + spacing / 2;
+    const touchY = py(0.44);
+
+    ctx.save();
+    ctx.globalAlpha = 0.15;
+    ctx.fillStyle = C.green;
+    ctx.fillRect(touchX - cw * 1.5, py(FVG_TOP), cw * 3, py(FVG_BOT) - py(FVG_TOP));
+    ctx.restore();
+
+    // Arrow up from touch
+    if (currentStep >= 4) {
+      drawArrow(ctx, touchX + 2, touchY - 4, touchX + 2, py(0.68), C.green, '');
+      ctx.font = `bold 11px 'Rajdhani'`;
+      ctx.fillStyle = C.green;
+      ctx.shadowColor = C.green; ctx.shadowBlur = 6;
+      ctx.fillText('RISPETTATO ✓', touchX + 8, py(0.56));
+      ctx.shadowBlur = 0;
+    }
+  }
+
+  // ── STEP 5: entry/SL/TP lines ──
+  if (currentStep >= 5) {
+    const entryY = py(FVG_MID);
+    const slY = py(FVG_BOT - 0.04);
+    const tpY = py(0.76);
+    const exX = PAD.l + 13 * spacing;
+
+    ctx.save();
+    ctx.setLineDash([5, 4]);
+    ctx.lineWidth = 1.5;
+
+    ctx.strokeStyle = C.gold;
+    ctx.beginPath(); ctx.moveTo(exX, entryY); ctx.lineTo(w - PAD.r, entryY); ctx.stroke();
+
+    ctx.strokeStyle = C.red;
+    ctx.beginPath(); ctx.moveTo(exX, slY); ctx.lineTo(w - PAD.r, slY); ctx.stroke();
+
+    ctx.strokeStyle = '#44ff88';
+    ctx.beginPath(); ctx.moveTo(exX, tpY); ctx.lineTo(w - PAD.r, tpY); ctx.stroke();
+
+    ctx.restore();
+
+    ctx.font = `bold 10px 'Share Tech Mono'`;
+    ctx.fillStyle = C.gold;    ctx.fillText('ENTRY (EQ)', w - PAD.r + 4, entryY + 4);
+    ctx.fillStyle = C.red;     ctx.fillText('STOP ✕', w - PAD.r + 4, slY + 4);
+    ctx.fillStyle = '#44ff88'; ctx.fillText('TARGET', w - PAD.r + 4, tpY + 4);
+  }
+
+  // ── CANDLES ──
+  for (let i = 0; i < Math.min(nVisible, allCandles.length); i++) {
+    const c = allCandles[i];
+    const x = PAD.l + i * spacing + spacing / 2;
+    const bull = c.c >= c.o;
+
+    let color = bull ? C.green : C.red;
+    let glow = bull ? C.green : C.red;
+    let glowStr = 0;
+
+    // Highlight FVG candles
+    if (c.fvg_c1 && currentStep >= 1) { color = C.green; glowStr = 8; }
+    if (c.fvg_c2 && currentStep >= 1) { color = C.green; glowStr = 14; }
+    if (c.fvg_c3 && currentStep >= 1) { color = C.green; glowStr = 8; }
+    if (c.touch && currentStep >= 3)   { color = C.gold;  glowStr = 10; }
+    if (c.recovery && currentStep >= 4) { color = C.green; glowStr = 6; }
+
+    // Wick
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5;
+    ctx.shadowColor = glow;
+    ctx.shadowBlur = glowStr;
+    ctx.beginPath();
+    ctx.moveTo(x, py(c.h));
+    ctx.lineTo(x, py(c.l));
+    ctx.stroke();
+
+    // Body
+    const bodyTop = py(Math.max(c.o, c.c));
+    const bodyBot = py(Math.min(c.o, c.c));
+    const bh = Math.max(bodyBot - bodyTop, 2);
+    ctx.fillStyle = color;
+    ctx.fillRect(x - cw / 2, bodyTop, cw, bh);
+    ctx.restore();
+
+    // Labels C1, C2, C3
+    if (c.fvg_c1 && currentStep >= 0) {
+      ctx.font = `bold 11px 'Share Tech Mono'`;
+      ctx.fillStyle = C.textDim;
+      ctx.textAlign = 'center';
+      ctx.fillText('C1', x, py(c.l) + 16);
+    }
+    if (c.fvg_c2 && currentStep >= 0) {
+      ctx.font = `bold 11px 'Share Tech Mono'`;
+      ctx.fillStyle = C.green;
+      ctx.textAlign = 'center';
+      ctx.shadowColor = C.green; ctx.shadowBlur = 6;
+      ctx.fillText('C2', x, py(c.l) + 16);
+      ctx.shadowBlur = 0;
+    }
+    if (c.fvg_c3 && currentStep >= 0) {
+      ctx.font = `bold 11px 'Share Tech Mono'`;
+      ctx.fillStyle = C.textDim;
+      ctx.textAlign = 'center';
+      ctx.fillText('C3', x, py(c.l) + 16);
+    }
+    ctx.textAlign = 'left';
+  }
+
+  // ── Step 0: arrows showing C1→C2→C3 relationship ──
+  if (currentStep === 0) {
+    const c1x = PAD.l + 4 * spacing + spacing / 2;
+    const c2x = PAD.l + 5 * spacing + spacing / 2;
+    const c3x = PAD.l + 6 * spacing + spacing / 2;
+    const arrowY = PAD.t + 14;
+    ctx.save();
+    ctx.strokeStyle = C.textDim;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 2]);
+    ctx.beginPath(); ctx.moveTo(c1x, arrowY); ctx.lineTo(c2x - 4, arrowY); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(c2x, arrowY); ctx.lineTo(c3x - 4, arrowY); ctx.stroke();
+    ctx.restore();
+    ctx.font = `bold 10px 'Share Tech Mono'`;
+    ctx.fillStyle = C.textDim;
+    ctx.textAlign = 'center';
+    ctx.fillText('→', (c1x + c2x) / 2, arrowY + 4);
+    ctx.fillText('→', (c2x + c3x) / 2, arrowY + 4);
+    ctx.textAlign = 'left';
+  }
+
+  // ── Price axis ──
+  ctx.fillStyle = C.textDim;
+  ctx.font = `10px 'Share Tech Mono'`;
+  ctx.textAlign = 'right';
+  for (let i = 0; i <= 5; i++) {
+    const price = i / 5;
+    const y = PAD.t + (H - PAD.t - PAD.b) * (1 - price);
+    ctx.fillText((price * 100).toFixed(0), PAD.l - 6, y + 4);
+  }
+  ctx.textAlign = 'left';
+}
+
+function drawArrow(ctx, x1, y1, x2, y2, color, label) {
+  ctx.save();
+  ctx.strokeStyle = color; ctx.fillStyle = color;
+  ctx.lineWidth = 2;
+  ctx.shadowColor = color; ctx.shadowBlur = 8;
+  ctx.setLineDash([5, 3]);
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  ctx.setLineDash([]);
+  const angle = Math.atan2(y2 - y1, x2 - x1);
+  const len = 9;
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - len * Math.cos(angle - 0.4), y2 - len * Math.sin(angle - 0.4));
+  ctx.lineTo(x2 - len * Math.cos(angle + 0.4), y2 - len * Math.sin(angle + 0.4));
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+window.addEventListener('resize', resize);
+resize();
+</script>
+</body>
+</html>
